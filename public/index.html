@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ko" data-ui="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 4.3 사건과 디아스포라</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang&family=Shippori+Mincho:wght@400;700&display=swap">
+<style>
+/* 16:9 고정 스테이지(1920×1080 좌표계) 위에 페이지를 겹쳐 두고, 같은 data-morph 이름끼리 모핑한다 */
+:root{ --letterbox:#0b1922; --sky:#6aa6c6; --flat:#4589a9; --paper:#f4f5fa; --ink:#17384a; --cream:#f0e5c4; --pink:#e18bad; --hl:#e04e27; --o:#3764c5; --x:#d83c3c; color-scheme:dark;
+       --batang:"Gowun Batang","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+       --sans:system-ui,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+       --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; }
+*{ box-sizing:border-box; }
+html,body{ height:100%; margin:0; }
+body{ background:var(--letterbox); display:grid; place-items:center; overflow:hidden; container-type:size; }
+.stage{ position:relative; width:min(100cqw, calc(100cqh * 16 / 9)); aspect-ratio:16/9; overflow:hidden; background:var(--sky); container-type:size; }
+.page{ position:absolute; inset:0; margin:0; }
+.page[hidden]{ display:none; }
+.bg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; user-select:none; -webkit-user-drag:none; }
+.bg.flat{ background:var(--flat); }
+.el{ position:absolute; z-index:10; margin:0; padding:0; transform-origin:0 0;
+     left:calc(var(--x) / 1920 * 100%); top:calc(var(--y) / 1080 * 100%);
+     width:calc(var(--w) / 1920 * 100%); height:calc(var(--h) / 1080 * 100%); }
+.el img{ display:block; width:100%; height:100%; user-select:none; -webkit-user-drag:none; }
+/* 번역되는 글자: 가운데 정렬 기준점(--cx)과 글자 크기(--fs)를 1920 기준으로 지정 */
+.txt{ position:absolute; z-index:10; margin:0; transform-origin:0 0; translate:-50% 0; white-space:nowrap;
+      left:calc(var(--cx) / 1920 * 100%); top:calc(var(--y) / 1080 * 100%);
+      font:400 calc(var(--fs) / 1920 * 100cqw)/1 var(--mincho); color:var(--paper); }
+.txt:lang(ko){ font-family:var(--batang); }
+.txt.left{ translate:none; }
+.txt.dark{ color:#111; }
+.txt.multi{ text-align:center; line-height:calc(var(--lh) / var(--fs)); }
+.txt.sans{ font-family:var(--sans); }
+.txt.bold{ font-weight:700; }
+.txt mark{ background:var(--hl); color:#fff; padding:.06em .08em; }
+.card{ background:#fff; border:calc(3 / 1920 * 100cqw) dashed var(--pink); border-radius:calc(var(--r, 110) / 1920 * 100cqw); }
+.answer{ --r:75; padding:2.4% 3.2%; resize:none; color:var(--ink); font:500 calc(38 / 1920 * 100cqw)/1.5 var(--sans); }
+.answer:focus-visible{ outline:calc(5 / 1920 * 100cqw) solid var(--cream); outline-offset:calc(5 / 1920 * 100cqw); }
+.board{ padding:2.2% 2.4%; display:flex; flex-direction:column; overflow:hidden; font-family:var(--sans); color:var(--ink); }
+.board ul{ flex:1; min-height:0; list-style:none; margin:0; padding:0; overflow-y:auto; display:grid; align-content:start;
+           grid-template-columns:repeat(auto-fill, minmax(calc(370 / 1920 * 100cqw), 1fr)); gap:calc(18 / 1920 * 100cqw); }
+.note{ background:#e9f2f7; border-radius:calc(22 / 1920 * 100cqw); padding:calc(18 / 1920 * 100cqw) calc(24 / 1920 * 100cqw); font-size:calc(27 / 1920 * 100cqw); line-height:1.45; overflow-wrap:anywhere; }
+.note strong{ display:block; margin-bottom:.25em; font-size:calc(20 / 1920 * 100cqw); color:#2f6f8f; }
+.note p{ margin:0; white-space:pre-wrap; }
+.note.mine{ background:#fdeef4; box-shadow:inset 0 0 0 calc(2 / 1920 * 100cqw) var(--pink); }
+.board .hint{ margin:auto; font-size:calc(28 / 1920 * 100cqw); color:#7d98a6; }
+.board .status{ margin:calc(10 / 1920 * 100cqw) 0 0; text-align:right; font-size:calc(18 / 1920 * 100cqw); color:#7d98a6; }
+.board [hidden]{ display:none; }
+.pick{ border-radius:14%; }
+.pick.is-picked{ outline:calc(7 / 1920 * 100cqw) solid #fff; outline-offset:calc(8 / 1920 * 100cqw); }
+.pick.is-dim img{ opacity:.45; }
+.chart{ --r:75; display:flex; flex-direction:column; justify-content:center; gap:calc(24 / 1920 * 100cqw); padding:0 4.6%; font-family:var(--sans); color:var(--ink); }
+.chart .row{ display:flex; align-items:center; gap:calc(28 / 1920 * 100cqw); }
+.chart .tile{ flex:none; width:calc(112 / 1920 * 100cqw); height:calc(112 / 1920 * 100cqw); transform-origin:0 0; }
+.chart .track{ flex:1; height:calc(60 / 1920 * 100cqw); background:#eaf1f5; border-radius:calc(4 / 1920 * 100cqw); }
+.chart .bar{ height:100%; width:0; min-width:calc(4 / 1920 * 100cqw); border-radius:0 calc(4 / 1920 * 100cqw) calc(4 / 1920 * 100cqw) 0; transition:width .6s cubic-bezier(.2,.7,.2,1); }
+.chart .row:hover .bar{ filter:brightness(1.12); }
+.chart .bar.o{ background:var(--o); }
+.chart .bar.x{ background:var(--x); }
+.chart .val{ flex:none; width:calc(250 / 1920 * 100cqw); font-size:calc(42 / 1920 * 100cqw); font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; }
+.chart .val small{ display:block; font-size:calc(22 / 1920 * 100cqw); font-weight:500; color:#55788a; }
+.chart .foot{ display:flex; justify-content:space-between; margin:0; font-size:calc(20 / 1920 * 100cqw); color:#55788a; }
+.chart [hidden]{ display:none; }
+.timer{ --r:30; border-width:calc(1.5 / 1920 * 100cqw); cursor:pointer; display:grid; place-items:center; color:var(--ink);
+        font:700 calc(88 / 1920 * 100cqw)/1 var(--sans); font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+.pen{ border:0; background:transparent; resize:none; overflow:hidden; color:#1f2f5c; padding:0 .2em;
+      font:400 calc(34 / 1920 * 100cqw)/calc(var(--pitch) / 1920 * 100cqw) "Gowun Batang","Shippori Mincho",serif; }
+.pen::placeholder{ color:rgba(31,47,92,.38); }
+.pen:focus-visible{ outline:calc(2 / 1920 * 100cqw) dashed rgba(59,91,219,.55); outline-offset:calc(2 / 1920 * 100cqw); }
+.timer.is-paused{ color:#8aa3b0; }
+.timer.is-done{ color:var(--hl); }
+.timer:focus-visible{ outline:calc(5 / 1920 * 100cqw) solid var(--cream); outline-offset:calc(5 / 1920 * 100cqw); }
+@media (prefers-reduced-motion:reduce){ .chart .bar{ transition:none; } }
+.page.is-in .bg{ z-index:1; }
+.page.is-in .el, .page.is-in .txt{ z-index:11; }
+[data-lang]{ display:none; }
+:root[data-ui="ko"] [data-lang="ko"], :root[data-ui="ja"] [data-lang="ja"]{ display:block; }
+.btn{ border:0; background:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.btn img{ transition:transform .18s ease, filter .18s ease; }
+.btn:hover img{ transform:scale(1.06); filter:brightness(1.06); }
+.btn:active img{ transform:scale(.96); }
+.btn:focus-visible{ outline:3px solid #fff; outline-offset:6px; border-radius:10px; }
+.name{ border:calc(1.5 / 1920 * 100cqw) dashed var(--pink); background:#fff; color:var(--ink); text-align:center; padding:0 4%; border-radius:4.4% / 40%;
+       font:600 calc(54 / 1920 * 100cqw)/1 system-ui,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic",sans-serif; }
+.name:focus-visible{ outline:calc(5 / 1920 * 100cqw) solid var(--cream); outline-offset:calc(5 / 1920 * 100cqw); }
+.stage.is-busy{ pointer-events:none; }
+@media (prefers-reduced-motion:reduce){ .btn img{ transition:none; } }
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+
+  <section class="page" id="p1">
+    <img class="bg" data-morph="bg" src="assets/bg1.webp" alt="">
+    <h1 class="el" data-morph="title" style="--x:144;--y:127;--w:633;--h:256"><img src="assets/title-ko.png" alt="제주 4.3 사건과 디아스포라"></h1>
+    <p class="el" data-morph="sub" data-same="okis" style="--x:141;--y:423;--w:402;--h:35"><img src="assets/sub-1.png" alt="Choongam high school with O.K.I.S"></p>
+    <button class="el btn" type="button" data-morph="nav" data-go="p2" style="--x:256;--y:591;--w:171;--h:56"><img src="assets/start.png" alt="START"></button>
+  </section>
+
+  <section class="page" id="p2" data-prev="p1" lang="ja" hidden>
+    <img class="bg" data-morph="bg" src="assets/bg2.webp" alt="">
+    <h1 class="el" data-morph="title" style="--x:148;--y:163;--w:820;--h:273"><img src="assets/title-ja.png" alt="済州4・3とディアスポラ"></h1>
+    <p class="el" data-morph="sub" data-same="okis" lang="en" style="--x:158;--y:487;--w:403;--h:35"><img src="assets/sub-2.png" alt="Choongam high school with O.K.I.S"></p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p3" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 언어 선택 -->
+  <section class="page" id="p3" data-prev="p2" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-morph="title" style="--x:703;--y:154;--w:523;--h:65"><img src="assets/lang-title-ko.png" alt="언어를 선택하세요"></h1>
+    <p class="el" data-morph="sub" lang="ja" style="--x:728;--y:288;--w:441;--h:41"><img src="assets/lang-title-ja.png" alt="言語を選択してください。"></p>
+    <button class="el btn" type="button" data-morph="opt-ko" data-set-lang="ko" data-go="p4" style="--x:446;--y:488;--w:194;--h:325"><img src="assets/opt-ko.png" alt="한국어"></button>
+    <button class="el btn" type="button" data-morph="opt-ja" data-set-lang="ja" data-go="p4" lang="ja" style="--x:1298;--y:488;--w:215;--h:325"><img src="assets/opt-ja.png" alt="日本語"></button>
+  </section>
+
+  <!-- 이름 입력: data-lang="ko" / "ja" 중 선택한 언어만 보인다 -->
+  <section class="page" id="p4" data-prev="p3" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="title" style="--x:762;--y:283;--w:398;--h:46"><img src="assets/name-title-ko.png" alt="이름을 입력 해주세요"></h1>
+    <p class="el" data-lang="ko" data-morph="sub" style="--x:821;--y:362;--w:279;--h:34"><img src="assets/name-sub-ko.png" alt="예시) Cheon seungho"></p>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="title" style="--cx:960;--y:284;--fs:45">名前を入力してください</h1>
+    <p class="txt" data-lang="ja" lang="ja" data-morph="sub" style="--cx:960;--y:364;--fs:30">例）Cheon seungho</p>
+    <input class="el name" id="student-name" type="text" data-morph="field" autocomplete="off" spellcheck="false" maxlength="40" aria-label="이름" style="--x:430;--y:481;--w:1055;--h:118">
+    <div class="el" data-morph="students" style="--x:775;--y:654;--w:367;--h:426"><img src="assets/students.png" alt=""></div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p5" data-need="student-name" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- INTRO: 인사말의 data-who 자리에 입력한 이름이 들어간다 -->
+  <section class="page" id="p5" data-prev="p4" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="txt left" data-lang="ko" lang="ko" data-morph="sub" style="--cx:100;--y:64;--fs:39">반가워요. <span data-who></span> 학생</p>
+    <p class="txt left" data-lang="ja" lang="ja" data-morph="sub" style="--cx:100;--y:64;--fs:39">こんにちは、<span data-who></span>さん</p>
+    <h1 class="el" data-morph="title" lang="en" style="--x:889;--y:125;--w:143;--h:40"><img src="assets/intro.png" alt="INTRO"></h1>
+    <div class="el card" data-morph="field" style="--x:339;--y:230;--w:1236;--h:745"></div>
+    <p class="el" data-lang="ko" data-morph="card-text" style="--x:616;--y:538;--w:682;--h:64"><img src="assets/watch-ko.png" alt="선생님의 화면을 봐주세요"></p>
+    <p class="txt dark" data-lang="ja" lang="ja" data-morph="card-text" style="--cx:958;--y:536;--fs:66">先生の画面を見てください</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p6" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 오사카부의 제주 출신 주민 통계 -->
+  <section class="page" id="p6" data-prev="p5" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <div class="el" data-morph="art" style="--x:829;--y:253;--w:262;--h:137"><img src="assets/mountain.png" alt=""></div>
+    <p class="el" data-lang="ko" data-morph="card-text" style="--x:375;--y:450;--w:1165;--h:399"><img src="assets/stat-ko.png" alt="2011년 말, 오사카부에 등록된 한국·조선적 주민 124,167명 중 본적이 제주도인 사람은 48,023명(38.7%)이었다. 당시 약 10명 중 4명에 해당한다."></p>
+    <p class="el" data-lang="ko" data-morph="source" style="--x:708;--y:945;--w:503;--h:28"><img src="assets/stat-src-ko.png" alt="출처: 제주대 연구, 36쪽 각주 27 · 오사카부 공식 통계"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="card-text" style="--cx:960;--y:421;--fs:52;--lh:113">2011年末、大阪府で外国人登録されていた<br>韓国・朝鮮籍の住民124,167人のうち、<br>本籍地が済州道だった人は48,023人（38.7％）。<br>およそ10人に4人にあたります。</p>
+    <p class="txt sans" data-lang="ja" lang="ja" data-morph="source" style="--cx:960;--y:946;--fs:23">出典：済州大学の研究（36頁、注27）、大阪府の公式統計</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p7" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 생각 적기 -->
+  <section class="page" id="p7" data-prev="p6" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="card-text" style="--x:423;--y:205;--w:1048;--h:172"><img src="assets/ask-ko.png" alt="왜 오사카에는 제주도 출신 사람들이 많을까? 그 이유를 생각해서 적어봅시다"></h1>
+    <h1 class="txt multi" data-lang="ja" lang="ja" data-morph="card-text" style="--cx:948;--y:175;--fs:52;--lh:114">なぜ大阪には済州島出身の人が多いのでしょうか？<br>その理由を考えて書いてみましょう</h1>
+    <textarea class="el card answer" id="thought" data-morph="field" maxlength="300" spellcheck="false" aria-label="내 생각" style="--x:339;--y:451;--w:1236;--h:434"></textarea>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p8" data-need="thought" data-submit="thought" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 친구들의 생각: 모두가 적은 생각이 실시간으로 모인다 -->
+  <section class="page" id="p8" data-prev="p7" data-live="answers-osaka" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="card-text" style="--x:784;--y:96;--w:329;--h:58"><img src="assets/board-title-ko.png" alt="친구들의 생각"></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="card-text" style="--cx:948;--y:98;--fs:52">みんなの考え</h1>
+    <div class="el card board" data-morph="field" style="--x:94;--y:214;--w:1725;--h:694">
+      <ul id="board-list" aria-live="polite"></ul>
+      <p class="hint" id="board-empty"><span data-lang="ko">아직 올라온 생각이 없어요</span><span data-lang="ja" lang="ja">まだ投稿がありません</span></p>
+      <p class="status" id="board-status" hidden><span data-lang="ko">지금은 내 생각만 보여요</span><span data-lang="ja" lang="ja">いまは自分の考えだけ表示されています</span></p>
+    </div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p9" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 제주도민들이 오사카에 많이 살게 된 이유 -->
+  <section class="page" id="p9" data-prev="p8" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="card-text" style="--x:456;--y:142;--w:968;--h:57"><img src="assets/why-title-ko.png" alt="제주도민들이 오사카에 많이 살게 된 이유"></h1>
+    <h1 class="txt bold" data-lang="ja" lang="ja" data-morph="card-text" style="--cx:940;--y:142;--fs:56">済州島の人々が大阪に多く住むようになった理由</h1>
+    <div class="el" data-morph="art" style="--x:849;--y:287;--w:213;--h:174"><img src="assets/boat.png" alt=""></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:280;--y:497;--w:1315;--h:348"><img src="assets/why-body-ko.png" alt="1910년대 부터 공업도시로 발전한 오사카에 제주도민들은 일자리를 찾아 이곳에 오게 되었다 특히, 1923년 제주도와 오사카를 잇는 정기 직항 배편이 생기면서 제주도민들의 이주는 더욱 활발해졌다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:940;--y:472;--fs:48;--lh:99">1910年代から工業都市として発展していた大阪に、<br>済州島の人々は仕事を求めてやって来ました。<br>特に、1923年に済州島と大阪を直接結ぶ定期航路ができると、<br>済州島の人々の移住はさらに盛んになりました。</p>
+    <p class="el" data-lang="ko" data-morph="source" style="--x:653;--y:945;--w:615;--h:28"><img src="assets/why-src-ko.png" alt="출처: 국사편찬위원회 『신편 한국사』, 오사카시 이쿠노구 역사 자료"></p>
+    <p class="txt sans" data-lang="ja" lang="ja" data-morph="source" style="--cx:960;--y:946;--fs:23">出典：国史編纂委員会『新編 韓国史』、大阪市生野区の歴史資料</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p10" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 광복 이후의 귀향과 4·3 사건 -->
+  <section class="page" id="p10" data-prev="p9" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:207;--y:309;--w:1506;--h:447"><img src="assets/back-ko.png" alt="일제강점기 먹고 살기 위해 일본으로 건너갔던 제주인들은 광복 이후 부푼 꿈을 안고 귀향했으나 4·3 사건으로 생활이 불안해지자 다시 일본으로 돌아가 오사카 등지를 중심으로 모여 한을 품은 채 살아왔다 또한 많은 4·3 사건 피해자들은 오사카로 향했다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:283;--fs:46;--lh:99">日本の植民地時代、生活のために日本へ渡った済州の人々は、<br>解放後、大きな夢を抱いて帰郷しました。<br>しかし、<mark>4・3事件</mark>の暴力や弾圧を逃れるため、<br>再び日本へ戻り、大阪などを中心に集まって暮らしてきました。<br>また、4・3事件を逃れて、新たに大阪へ渡った人もいました。</p>
+    <p class="el" data-lang="ko" data-morph="source" data-same="src43" style="--x:846;--y:945;--w:228;--h:25"><img src="assets/src43-ko.png" alt="출처: 제주 4.3 평화재단"></p>
+    <p class="txt sans" data-lang="ja" lang="ja" data-morph="source" data-same="src43" style="--cx:960;--y:946;--fs:23">出典：済州4・3平和財団</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p11" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 디아스포라 -->
+  <section class="page" id="p11" data-prev="p10" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:174;--y:414;--w:1556;--h:252"><img src="assets/dia-ko.png" alt="이후, 이들은 고향 제주도에 다시 돌아오고 싶어도 이념과 분단의 장벽 그리고 국가의 낙인 때문에 눈앞의 바다를 건너지 못했다. 4·3 사건으로 인한 운명적인 ‘디아스포라(Diaspora)’였다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:290;--fs:46;--lh:99">その後、彼らは故郷の済州島に帰りたくても、<br>朝鮮半島の分断や政治的な対立のなかで、<br>韓国で「共産主義者」と見なされる恐れもあり、<br>目の前の海を渡ることができませんでした。<br>4・3事件がもたらした「<mark>ディアスポラ（Diaspora）</mark>」でした。</p>
+    <p class="el" data-lang="ko" data-morph="source" data-same="src43" style="--x:846;--y:945;--w:228;--h:25"><img src="assets/src43-ko.png" alt="출처: 제주 4.3 평화재단"></p>
+    <p class="txt sans" data-lang="ja" lang="ja" data-morph="source" data-same="src43" style="--cx:960;--y:946;--fs:23">出典：済州4・3平和財団</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p12" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 디아스포라의 뜻 -->
+  <section class="page" id="p12" data-prev="p11" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="title" style="--x:583;--y:142;--w:688;--h:61"><img src="assets/dia-q-ko.png" alt="디아스포라는 무슨 뜻인가요?"></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="title" style="--cx:927;--y:144;--fs:56"><mark>ディアスポラ</mark>とはどういう意味ですか？</h1>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:215;--y:401;--w:1491;--h:250"><img src="assets/dia-def-ko.png" alt="단어의 뜻은 흩어짐. 역사적으로는 고향을 떠나 여러 지역에 흩어져 살면서도, 고향과의 기억이나 문화적 연결을 이어 가는 사람들과 그 공동체를 뜻한다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:376;--fs:46;--lh:99">言葉の意味は「離散」。<br>歴史的には、故郷を離れてさまざまな地域に散らばって暮らしながらも、<br>故郷の記憶や文化的なつながりを保ち続ける人々と、その共同体を指します。</p>
+    <div class="el" data-morph="art" style="--x:839;--y:745;--w:279;--h:335"><img src="assets/boy.png" alt=""></div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p13" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 4·3 사건을 들어 본 적이 있는지 O/X로 고른다 -->
+  <section class="page" id="p13" data-prev="p12" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="title" data-same="q43" style="--x:583;--y:142;--w:715;--h:61"><img src="assets/q43-title-ko.png" alt="제주 4·3 사건은 무엇인가요?"></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="title" data-same="q43" style="--cx:940;--y:144;--fs:56"><mark>済州4・3事件とは何ですか？</mark></h1>
+    <p class="el" data-lang="ko" data-morph="body" data-same="q43-sub" style="--x:521;--y:406;--w:856;--h:51"><img src="assets/q43-sub-ko.png" alt="제주 4.3 사건에 대해 들어본 적이 있나요?"></p>
+    <p class="txt" data-lang="ja" lang="ja" data-morph="body" data-same="q43-sub" style="--cx:949;--y:408;--fs:48">済州4・3事件について聞いたことがありますか？</p>
+    <button class="el btn pick" type="button" data-morph="opt-o" data-same="o" data-pick="o" aria-pressed="false" style="--x:635;--y:587;--w:219;--h:220"><img src="assets/opt-o.png" alt="O"></button>
+    <button class="el btn pick" type="button" data-morph="opt-x" data-same="x" data-pick="x" aria-pressed="false" style="--x:1067;--y:587;--w:218;--h:219"><img src="assets/opt-x.png" alt="X"></button>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p14" data-need-vote lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- O/X 결과 그래프: 모두의 선택이 실시간으로 모인다 -->
+  <section class="page" id="p14" data-prev="p13" data-live="heard43" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="title" data-same="q43" style="--x:583;--y:142;--w:715;--h:61"><img src="assets/q43-title-ko.png" alt="제주 4·3 사건은 무엇인가요?"></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="title" data-same="q43" style="--cx:940;--y:144;--fs:56"><mark>済州4・3事件とは何ですか？</mark></h1>
+    <p class="el" data-lang="ko" data-morph="body" data-same="q43-sub" style="--x:521;--y:325;--w:856;--h:51"><img src="assets/q43-sub-ko.png" alt="제주 4.3 사건에 대해 들어본 적이 있나요?"></p>
+    <p class="txt" data-lang="ja" lang="ja" data-morph="body" data-same="q43-sub" style="--cx:949;--y:327;--fs:48">済州4・3事件について聞いたことがありますか？</p>
+    <div class="el card chart" id="poll" data-morph="field" role="group" style="--x:339;--y:446;--w:1236;--h:434">
+      <div class="row" data-choice="o"><img class="tile" data-morph="opt-o" data-same="o" src="assets/opt-o.png" alt="O"><div class="track"><div class="bar o"></div></div><div class="val"></div></div>
+      <div class="row" data-choice="x"><img class="tile" data-morph="opt-x" data-same="x" src="assets/opt-x.png" alt="X"><div class="track"><div class="bar x"></div></div><div class="val"></div></div>
+      <p class="foot"><span id="poll-total"></span><span id="poll-status" hidden><span data-lang="ko">지금은 내 선택만 보여요</span><span data-lang="ja" lang="ja">いまは自分の選択だけ表示されています</span></span></p>
+    </div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p15" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 15: 함께 알아봅시다 -->
+  <section class="page" id="p15" data-prev="p14" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="body" style="--x:457;--y:396;--w:1008;--h:63"><img data-src="assets/learn-ko.png" alt="제주 4.3 사건에 대해 같이 알아봅시다"></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:398;--fs:58">済州4・3事件について一緒に学びましょう</h1>
+    <div class="el" data-morph="art" style="--x:817;--y:578;--w:286;--h:234"><img data-src="assets/camellia.png" alt=""></div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p16" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p16" data-prev="p15" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s16.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:462;--y:465;--w:949;--h:115"><img data-src="assets/s16-ko.png" alt="본 자료는 등장하는 이미지는 생성형 AI로 제작되어 실제 역사와 다를 수 있습니다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:936;--y:454;--fs:40;--lh:68">この資料に登場する画像は生成AIで制作されたもので、<br>実際の歴史とは異なる場合があります。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p17" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p17" data-prev="p16" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s17.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:413;--y:791;--w:1006;--h:182"><img data-src="assets/s17-ko.png" alt="2차 세계대전 후 한반도는 남쪽은 미국, 북쪽은 소련이 점령하였고 38선이라는 라인으로 우리 민족은 둘로 나뉘게 되었다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:916;--y:780;--fs:40;--lh:68">第二次世界大戦後、朝鮮半島は<br>南側をアメリカ、北側をソ連が占領し、<br>38度線を境に民族は二つに分けられました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p18" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p18" data-prev="p17" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s18.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:437;--y:836;--w:990;--h:115"><img data-src="assets/s18-ko.png" alt="이런 상황에서 사람들은 통일과 여러 사회문제를 두고 좌익과 우익으로 나뉘어 이념 대립이 심화되었다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:932;--y:826;--fs:40;--lh:68">こうした状況のなか、人々は統一やさまざまな社会問題をめぐって<br>左翼と右翼に分かれ、イデオロギーの対立が深まっていきました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p19" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p19" data-prev="p18" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s19.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:388;--y:770;--w:1135;--h:182"><img data-src="assets/s19-ko.png" alt="한편 1947년 3월 1일 제주도에서는 3.1절 기념행사 중 수 많은 인파로 인해 혼란스러운 가운데 어린아이가 기마 경찰 말 뒷다리에 치이는 사고가 발생하였다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:956;--y:759;--fs:40;--lh:68">一方、1947年3月1日の済州島では、<br>三・一節の記念行事に多くの人が集まり混乱するなか、<br>子どもが騎馬警官の馬の後ろ脚にはねられる事故が起こりました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p20" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p20" data-prev="p19" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s20.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:461;--y:805;--w:992;--h:115"><img data-src="assets/s20-ko.png" alt="분노한 시민들은 경찰을 향해 돌을 던지기 시작하였고 시위는 점점 격화되었다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:957;--y:794;--fs:40;--lh:68">怒った市民たちは警察に向かって石を投げはじめ、<br>デモはしだいに激しくなっていきました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p21" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p21" data-prev="p20" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s21.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:631;--y:831;--w:655;--h:114"><img data-src="assets/s21-ko.png" alt="이에 경찰들은 시민들에게 발포하며 강경진압을 하게 된다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:958;--y:820;--fs:40;--lh:68">これに対し、警察は市民に向けて発砲し、<br>強硬な鎮圧に乗り出しました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p22" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p22" data-prev="p21" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s22.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:424;--y:831;--w:1073;--h:114"><img data-src="assets/s22-ko.png" alt="경찰들의 무리한 진압으로 시민들의 분노는 더욱 커져갔고 좌익들은 이런 시민들을 선동하였다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:820;--fs:40;--lh:68">警察の行き過ぎた鎮圧によって市民の怒りはさらに大きくなり、<br>左翼勢力はそうした市民を扇動しました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p23" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p23" data-prev="p22" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s23.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:473;--y:865;--w:977;--h:47"><img data-src="assets/s23-ko.png" alt="이러한 선동과 시민들의 분노는 총파업으로 이어졌다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:962;--y:854;--fs:40;--lh:68">こうした扇動と市民の怒りは、ゼネストへとつながりました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p24" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p24" data-prev="p23" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s24.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:260;--y:784;--w:1356;--h:182"><img data-src="assets/s24-ko.png" alt="하지만 미군정과 경찰은 시민들의 분노의 원인을 무시하고 사태를 수습하기는커녕, 저항 세력을 모두 좌파로 매도하고 탄압해 총파업을 와해시키려고만 했다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:938;--y:751;--fs:38;--lh:62">しかし、米軍政と警察は市民の怒りの原因を無視し、<br>事態を収拾するどころか、<br>抵抗する人々をすべて左派と決めつけて弾圧し、<br>ゼネストを切り崩そうとするばかりでした。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p25" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p25" data-prev="p24" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s25.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:403;--y:878;--w:1039;--h:47"><img data-src="assets/s25-ko.png" alt="이런 경찰이 강경 진압 속에 많은 사람들이 체포되었으며"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:922;--y:868;--fs:40;--lh:68">こうした警察の強硬な鎮圧のなかで、多くの人々が逮捕され、</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p26" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p26" data-prev="p25" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s26.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:677;--y:878;--w:491;--h:46"><img data-src="assets/s26-ko.png" alt="고문을 당해 살해당하였다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:922;--y:867;--fs:40;--lh:68">拷問を受けて殺害されました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p27" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p27" data-prev="p26" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s27.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:373;--y:837;--w:1098;--h:183"><img data-src="assets/s27-ko.png" alt="이후, 1948년 4월 3일 새벽 2시 즈음에 제주도 각지에서 무장봉기대가 반란을 일으켜 경찰과 민간인들을 습격하면서 제주 4.3 사건이 시작되었다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:922;--y:826;--fs:40;--lh:68">その後、1948年4月3日の午前2時ごろ、済州島の各地で<br>武装蜂起隊が反乱を起こし、警察や民間人を襲撃したことで、<br>済州4・3事件が始まりました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p28" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p28" data-prev="p27" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s28.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:293;--y:747;--w:1265;--h:182"><img data-src="assets/s28-ko.png" alt="무장대와 경찰은 날이 갈수록 격돌하였으며 5월 10일 제주 지역에서 총선거가 실패하기도 하였다 이로 인해 미군정과 경찰은 제주 지역에 초토화작전을 실시하게 된다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:926;--y:714;--fs:38;--lh:62">武装隊と警察の衝突は日を追うごとに激しくなり、<br>5月10日の総選挙は済州地域で失敗に終わりました。<br>これを受けて、米軍政と警察は<br>済州地域で焦土化作戦を実施することになります。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p29" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p29" data-prev="p28" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s29.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:416;--y:812;--w:989;--h:115"><img data-src="assets/s29-ko.png" alt="이 사건으로 1만 4천명이 넘는 사람들이 사망하였으며 3천 5백명이 넘는 사람들이 실종되었다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:910;--y:802;--fs:40;--lh:68">この事件で1万4千人を超える人々が亡くなり、<br>3千5百人を超える人々が行方不明になりました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p30" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p30" data-prev="p29" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s30.webp" alt="">
+    <p class="el" data-lang="ko" data-morph="body" style="--x:301;--y:817;--w:1236;--h:116"><img data-src="assets/s30-ko.png" alt="결국 일부 사람들은 살 방법을 찾아 오사카나 다른 지역으로 밀항을 결심하게 되었으며, 정든 고향을 떠나 살아가야 했다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:919;--y:807;--fs:40;--lh:68">結局、一部の人々は生きる道を求めて、大阪やほかの地域への密航を<br>決意し、住み慣れた故郷を離れて生きていかなければなりませんでした。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p31" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <!-- 31: 정리 -->
+  <section class="page" id="p31" data-prev="p30" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:252;--y:249;--w:1417;--h:230"><img data-src="assets/sum-ko.png" alt="이렇게 제주 4·3은 해방 후 이념 갈등 속에서 3·1절 경찰 발포와 좌익 무장대의 봉기를 거쳐, 특히 군경의 토벌 과정에서 수많은 무고한 제주 주민이 학살당한 비극입니다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:188;--fs:46;--lh:88">このように済州4・3は、解放後のイデオロギー対立のなかで、<br>三・一節での警察の発砲と左翼武装隊の蜂起を経て、<br>特に軍と警察による討伐の過程で<br><mark>数多くの罪のない済州の住民が虐殺された悲劇です。</mark></p>
+    <div class="el" data-morph="art" style="--x:761;--y:627;--w:399;--h:453"><img data-src="assets/girl.png" alt=""></div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p32" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 32: 오사카 정착 이후의 삶을 묻는다 -->
+  <section class="page" id="p32" data-prev="p31" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="body" data-same="after-q" style="--x:367;--y:265;--w:1133;--h:168"><img data-src="assets/after-q-ko.png" alt="4.3 사건 이후 건너온 제주 사람들은 오사카 정착 이후 어떻게 살았을까?"></h1>
+    <h1 class="txt multi" data-lang="ja" lang="ja" data-morph="body" data-same="after-q" style="--cx:934;--y:239;--fs:46;--lh:110">4・3事件のあとに渡ってきた<br>済州の人々は、大阪に定着してからどのように暮らしたのでしょうか？</h1>
+    <div class="el" data-morph="art" style="--x:610;--y:519;--w:651;--h:561"><img data-src="assets/mother.png" alt=""></div>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p33" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 33: 뉴스 검색 활동과 10분 타이머 -->
+  <section class="page" id="p33" data-prev="p32" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="body" data-same="after-q" style="--x:367;--y:198;--w:1133;--h:167"><img data-src="assets/after-q-ko.png" alt="4.3 사건 이후 건너온 제주 사람들은 오사카 정착 이후 어떻게 살았을까?"></h1>
+    <h1 class="txt multi" data-lang="ja" lang="ja" data-morph="body" data-same="after-q" style="--cx:934;--y:172;--fs:46;--lh:110">4・3事件のあとに渡ってきた<br>済州の人々は、大阪に定着してからどのように暮らしたのでしょうか？</h1>
+    <div class="el" data-morph="art" style="--x:822;--y:458;--w:276;--h:228"><img data-src="assets/browser.png" alt=""></div>
+    <p class="el" data-lang="ko" data-morph="hint" style="--x:567;--y:753;--w:759;--h:42"><img data-src="assets/search-ko.png" alt="위의 질문에 대한 내용을 뉴스로 검색해보세요"></p>
+    <p class="txt" data-lang="ja" lang="ja" data-morph="hint" style="--cx:946;--y:759;--fs:40">上の質問について、ニュースで調べてみましょう</p>
+    <button class="el card timer" type="button" id="timer" role="timer" data-timer="600" data-morph="field" style="--x:754;--y:857;--w:381;--h:134">10:00</button>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p34" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <section class="page" id="p34" data-prev="p33" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:403;--y:416;--w:1114;--h:245"><img data-src="assets/t34-ko.png" alt="제주 4·3의 폭력을 피해 오사카로 건너온 제주 사람들은 먼저 이주한 친척과 고향 사람들이 살던 이쿠노구 이카이노 일대에 자리 잡았습니다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:390;--fs:46;--lh:99">済州4・3の暴力を逃れて大阪へ渡ってきた済州の人々は、<br>先に移り住んでいた親戚や同郷の人々が暮らしていた<br>生野区の猪飼野一帯に落ち着きました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p35" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p35" data-prev="p34" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:199;--y:413;--w:1507;--h:252"><img data-src="assets/t35-ko.png" alt="하지만 일본 사회에서 조선인이라는 이유로 일자리를 구할 때 차별을 받거나 일상에서 멸시를 겪었고, 정식 입국 절차를 밟지 못한 사람들은 추방을 걱정하며 지내기도 했습니다."></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:952;--y:341;--fs:46;--lh:99">しかし、日本社会では朝鮮人であることを理由に、<br>仕事を探すときに差別を受けたり、日常のなかで蔑視されたりし、<br>正式な入国手続きを経ていない人々は、<br>強制送還を心配しながら暮らすこともありました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p36" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p36" data-prev="p35" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:304;--y:432;--w:1297;--h:251"><img data-src="assets/t36-ko.png" alt="이들은 작은 공장에서 일하거나 재봉과 장사로 가족을 부양했고, 같은 마을 출신끼리 모여 어려울 때 서로 도우며 제주말과 고향의 풍습을 이어 갔습니다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:952;--y:409;--fs:46;--lh:99">彼らは小さな工場で働いたり、縫製や商売をしたりして家族を養い、<br>同じ村の出身者どうしで集まって、困ったときには助け合いながら、<br>済州の言葉と故郷の風習を受け継いでいきました。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p37" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p37" data-prev="p36" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:114;--y:463;--w:1683;--h:153"><img data-src="assets/t37-ko.png" alt="제주 4·3은 바다 건너 제주에서 일어난 사건이지만, 여러분이 살아가는 오사카, 그리고 여러분이 다니는 금강학교와도 이어져 있습니다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:956;--y:440;--fs:44;--lh:99">済州4・3は海の向こうの済州で起きた事件ですが、<br>みなさんが暮らす大阪、そしてみなさんが通う金剛学園ともつながっています。</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p38" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <section class="page" id="p38" data-prev="p37" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <p class="el" data-lang="ko" data-morph="body" style="--x:195;--y:325;--w:1496;--h:351"><img data-src="assets/t38-ko.png" alt="4·3의 폭력을 피해 제주를 떠난 사람들 중에는 오사카에 와서 가족과 함께 새 삶을 꾸린 이들이 있었습니다. 4·3 당시 아버지가 일본으로 피신한 강광보 씨도 훗날 오사카로 건너왔고, 그의 자녀들은 여러분이 다니는 바로 이 금강학교에서 배웠습니다"></p>
+    <p class="txt multi" data-lang="ja" lang="ja" data-morph="body" style="--cx:943;--y:302;--fs:44;--lh:99">4・3の暴力を逃れて済州を離れた人々のなかには、<br>大阪に来て家族とともに新しい暮らしを築いた人たちがいました。<br>4・3当時、父親が日本へ避難したカン・グァンボさんも、のちに大阪へ渡り、<br>その子どもたちは、みなさんが通うまさにこの金剛学園で学びました。</p>
+    <a class="el btn" id="news-link" href="https://omn.kr/1lno9" data-morph="art" target="_blank" rel="noopener" style="--x:401;--y:829;--w:127;--h:128"><img data-src="assets/news.png" alt="관련 뉴스"></a>
+    <p class="el" data-lang="ko" data-morph="hint" style="--x:703;--y:873;--w:512;--h:38"><img data-src="assets/news-hint-ko.png" alt="그림을 클릭하여 관련 뉴스 보기"></p>
+    <p class="txt" data-lang="ja" lang="ja" data-morph="hint" style="--cx:959;--y:879;--fs:34">◀ 絵をクリックして関連ニュースを見る</p>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p39" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+  <!-- 39: 편지 쓰기 — 줄 간격을 편지지의 점선에 맞춘다 -->
+  <section class="page" id="p39" data-prev="p38" hidden>
+    <img class="bg" data-morph="bg" data-src="assets/s39.webp" alt="">
+    <h1 class="el" data-lang="ko" data-morph="body" style="--x:372;--y:93;--w:1125;--h:55"><img data-src="assets/letter-title-ko.png" alt="오사카에 정착한 제주 4.3 사건 피해자들에게 쓰는 편지"></h1>
+    <h1 class="txt dark" data-lang="ja" lang="ja" data-morph="body" style="--cx:934;--y:97;--fs:46">大阪に定着した済州4・3事件の被害者たちへ書く手紙</h1>
+    <input class="el pen" id="letter-to" type="text" data-autofocus data-morph="dear" maxlength="30" autocomplete="off" aria-label="받는 사람" style="--x:748;--y:210;--w:500;--h:70;--pitch:69.80">
+    <textarea class="el pen" id="letter" data-morph="field" spellcheck="false" aria-label="편지 내용" placeholder="여기를 눌러 편지를 써 보세요" style="--x:677;--y:280;--w:569;--h:698;--pitch:69.80"></textarea>
+    <button class="el btn" type="button" data-morph="nav" data-same="next" data-go="p40" lang="en" style="--x:1654;--y:957;--w:178;--h:68"><img data-src="assets/next.png" alt="NEXT"></button>
+  </section>
+
+  <!-- 40: 끝 -->
+  <section class="page" id="p40" data-prev="p39" hidden>
+    <div class="bg flat" data-morph="bg"></div>
+    <h1 class="el" data-lang="ko" data-morph="body" style="--x:792;--y:460;--w:331;--h:51"><img data-src="assets/thanks-ko.png" alt="수고하셨습니다."></h1>
+    <h1 class="txt" data-lang="ja" lang="ja" data-morph="body" style="--cx:960;--y:464;--fs:52">お疲れさまでした。</h1>
+    <button class="el btn" type="button" id="report-btn" data-morph="art" lang="en" style="--x:874;--y:594;--w:172;--h:76"><img data-src="assets/the-end.png" alt="THE END"></button>
+    <p class="txt" id="report-note" aria-live="polite" style="--cx:960;--y:712;--fs:26"></p>
+  </section>
+
+</main>
+<script>
+(() => {
+  const root = document.documentElement, stage = document.getElementById('stage');
+  const nameInput = document.getElementById('student-name');
+  const DURATION = 1100, EASING = 'cubic-bezier(.65,0,.35,1)';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const state = window.lesson = { lang: 'ko', name: '' };          // 이후 페이지에서 쓸 값
+  let current = document.querySelector('.page:not([hidden])'), busy = false;
+
+  function setLang(lang) {
+    state.lang = lang; root.dataset.ui = lang; root.lang = lang;
+    nameInput.setAttribute('aria-label', lang === 'ja' ? '名前' : '이름');
+    document.getElementById('thought').setAttribute('aria-label', lang === 'ja' ? '自分の考え' : '내 생각');
+    letterTo.setAttribute('aria-label', lang === 'ja' ? '宛名' : '받는 사람');
+    letter.setAttribute('aria-label', lang === 'ja' ? '手紙の本文' : '편지 내용');
+    letter.placeholder = lang === 'ja' ? 'ここを押して手紙を書いてみましょう' : '여기를 눌러 편지를 써 보세요';
+    renderPoll();
+    if (lang === 'ja' && document.fonts) {             // 일본어 글꼴을 미리 받아 둔다
+      const all = [...document.querySelectorAll('.txt[lang="ja"]')].map(el => el.textContent).join('');
+      document.fonts.load('40px "Shippori Mincho"', all).catch(() => {});
+      document.fonts.load('700 40px "Shippori Mincho"', all).catch(() => {});
+    }
+  }
+  nameInput.addEventListener('input', () => { state.name = nameInput.value.trim(); });
+  // 편지: 편지지 줄 수를 넘는 입력은 받지 않는다
+  const letter = document.getElementById('letter'), letterTo = document.getElementById('letter-to');
+  let keptLetter = '';
+  letter.addEventListener('input', () => {
+    if (letter.scrollHeight > letter.clientHeight + 2) letter.value = keptLetter; else keptLetter = letter.value;
+    state.letter = letter.value;
+  });
+  letterTo.addEventListener('input', () => { state.letterTo = letterTo.value; });
+  nameInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) current.querySelector('[data-need]')?.click(); });
+  if (document.fonts) {
+    document.fonts.load('45px "Shippori Mincho"', '名前を入力してください例先生の画面見こんにちはさん済州島大阪').catch(() => {});
+    document.fonts.load('39px "Gowun Batang"', '반가워요. 학생').catch(() => {});
+  }
+
+  // ---- 실시간 모으기: 한 사람이 한 건씩 쓰고, 모두에게 바로 보인다 ----
+  const use = name => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(name).catch(() => null) : Promise.resolve(null);
+  const cloud = (async () => {
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    return { db, id: (db && user) ? await user.id().catch(() => null) : null };
+  })();
+  // 배포된 사이트에서는 기기마다 임의의 번호를 하나 정해 "내 응답"을 구분한다
+  const localId = (() => {
+    const fresh = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, '0')).join('');
+    try { let v = localStorage.getItem('jeju43-uid'); if (!/^[0-9a-f]{16}$/.test(v || '')) { v = fresh(); localStorage.setItem('jeju43-uid', v); } return v; }
+    catch { return fresh(); }
+  })();
+  function liveCollection(name, onChange) {
+    const box = { live: false, rows: [], ref: null, id: null, wanted: false, watch(on) { box.wanted = on; } };
+    cloud.then(({ db, id }) => {
+      if (db) {                                         // Claude 아티팩트 안: 내장 저장소
+        const col = db.collection(name);
+        box.id = id; if (id) box.ref = col.doc(id);
+        col.onSnapshot(snap => { box.live = true; box.rows = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) })); onChange(); },
+                       () => { box.live = false; onChange(); });
+        return;
+      }
+      if (!/^https?:$/.test(location.protocol)) return;
+      // 외부에 배포된 사이트: 같은 주소의 /api 에 모으고, 해당 화면을 보는 동안 3초마다 새로 읽는다
+      let seen = -1, timer = 0, reached = false, misses = 0;
+      const pull = async () => {
+        try {
+          const r = await fetch('/api/list?c=' + name, { cache: 'no-store' });
+          if (!r.ok) throw new Error('list failed');
+          const j = await r.json(), first = !box.live;
+          box.live = true; reached = true;
+          if (j.t !== seen || first) { seen = j.t; box.rows = Object.entries(j.rows || {}).map(([k, v]) => ({ id: k, ...v })); onChange(); }
+        } catch {
+          if (box.live) { box.live = false; onChange(); }
+          if (!reached && ++misses >= 2) { clearInterval(timer); timer = 0; box.watch = on => { box.wanted = on; }; }   // 서버가 없는 곳에서는 더 묻지 않는다
+        }
+      };
+      box.id = localId;
+      box.ref = { set: async data => {
+        const r = await fetch('/api/put', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ c: name, id: localId, data }) });
+        if (!r.ok) throw new Error('put failed');
+        pull();
+      } };
+      box.watch = on => { box.wanted = on; clearInterval(timer); timer = 0; if (on) { pull(); timer = setInterval(pull, 3000); } };
+      box.watch(box.wanted);
+    });
+    return box;
+  }
+  const clean = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
+
+  // 생각 보드
+  const listEl = document.getElementById('board-list');
+  const board = liveCollection('answers-osaka', renderBoard);
+  let myThought = null, sentThought = null;
+  function renderBoard() {
+    const rows = board.live ? board.rows.map(r => ({ id: r.id, name: clean(r.name, 40), text: clean(r.text, 300), at: Number(r.at) || 0 }))
+      .filter(r => r.text).sort((a, b) => a.at - b.at).slice(-200) : [];
+    if (myThought && !(board.id && rows.some(r => r.id === board.id))) rows.push(myThought);
+    listEl.replaceChildren(...rows.map(r => {
+      const li = document.createElement('li'), who = document.createElement('strong'), body = document.createElement('p');
+      li.className = (r.me || (board.id && r.id === board.id)) ? 'note mine' : 'note';
+      who.textContent = r.name; body.textContent = r.text; li.append(who, body);
+      return li;
+    }));
+    document.getElementById('board-empty').hidden = rows.length > 0;
+    document.getElementById('board-status').hidden = board.live || !myThought;
+  }
+  async function submitThought(text) {
+    if (!text) return;
+    myThought = { me: true, name: state.name, text };
+    renderBoard();
+    if (!board.ref || text === sentThought) return;
+    try { await board.ref.set({ name: state.name, text, lang: state.lang, at: Date.now() }); sentThought = text; }
+    catch { /* 쓰기 권한이 없는 보기에서는 내 화면에만 남는다 */ }
+  }
+  renderBoard();
+
+  // O/X 투표와 결과 그래프
+  const pollEl = document.getElementById('poll');
+  const poll = liveCollection('heard43', renderPoll);
+  let myVote = null, sentVote = null;
+  function renderPoll() {
+    const n = { o: 0, x: 0 };
+    let mine = myVote;
+    if (poll.live) for (const r of poll.rows) {
+      if (r.choice !== 'o' && r.choice !== 'x') continue;
+      if (poll.id && r.id === poll.id) { if (!mine) mine = r.choice; continue; }
+      n[r.choice]++;
+    }
+    if (mine) n[mine]++;
+    const total = n.o + n.x, ja = state.lang === 'ja';
+    for (const row of pollEl.querySelectorAll('.row')) {
+      const c = row.dataset.choice, pct = total ? Math.round(n[c] / total * 100) : 0;
+      row.querySelector('.bar').style.width = pct + '%';
+      const val = row.querySelector('.val'), small = document.createElement('small');
+      small.textContent = pct + '%' + (mine === c ? (ja ? ' ・ 自分の選択' : ' · 내 선택') : '');
+      val.replaceChildren(n[c] + (ja ? '人' : '명'), small);
+      row.title = c.toUpperCase() + ': ' + n[c] + (ja ? '人 (' : '명 (') + pct + '%)';
+    }
+    document.getElementById('poll-total').textContent = (ja ? '回答 ' : '응답 ') + total + (ja ? '人' : '명');
+    document.getElementById('poll-status').hidden = poll.live || !mine;
+  }
+  function pickVote(choice) {
+    myVote = choice;
+    for (const b of document.querySelectorAll('[data-pick]')) {
+      const on = b.dataset.pick === choice;
+      b.classList.toggle('is-picked', on); b.classList.toggle('is-dim', !on); b.setAttribute('aria-pressed', on);
+    }
+    renderPoll();
+  }
+  async function submitVote() {
+    if (!myVote || !poll.ref || myVote === sentVote) return;
+    try { await poll.ref.set({ choice: myVote, at: Date.now() }); sentVote = myVote; } catch { /* 내 화면에만 남는다 */ }
+  }
+  renderPoll();
+
+  // 타이머: 페이지에 들어오면 시작, 누르면 일시정지/다시 시작, 끝난 뒤 누르면 처음부터
+  const timers = new WeakMap();
+  function startTimer(el) {
+    if (timers.has(el)) return;
+    const full = Number(el.dataset.timer) * 1000, t = { left: full, end: 0, running: false, tick: 0 };
+    timers.set(el, t);
+    const show = () => {
+      const ms = t.running ? Math.max(0, t.end - Date.now()) : t.left, s = Math.ceil(ms / 1000);
+      el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      if (t.running && ms <= 0) { t.running = false; t.left = 0; clearInterval(t.tick); }
+      el.classList.toggle('is-done', s === 0); el.classList.toggle('is-paused', !t.running && s > 0);
+    };
+    const run = () => { t.end = Date.now() + t.left; t.running = true; t.tick = setInterval(show, 250); show(); };
+    const pause = () => { t.left = Math.max(0, t.end - Date.now()); t.running = false; clearInterval(t.tick); show(); };
+    el.addEventListener('click', () => { if (t.running) pause(); else { if (t.left <= 0) t.left = full; run(); } });
+    run();
+  }
+
+  // ---- 수업 보고서(PDF): 마지막 페이지의 THE END를 누르면 배운 내용과 내 활동을 모아 만든다 ----
+  let saver = null; use('downloads').then(ns => { saver = ns; });
+  const REPORT = {
+    ko: { title: '제주 4.3 사건과 디아스포라', sub: '수업 보고서', name: '이름', date: '날짜', learned: '오늘 배운 내용', mine: '나의 활동', act: '활동',
+          none: '(작성하지 않음)', heard: { o: 'O (들어 본 적 있음)', x: 'X (들어 본 적 없음)' }, cls: (o, x) => `우리 반 응답: O ${o}명, X ${x}명`,
+          heads: ['오사카의 제주 사람들', '제주도민들이 오사카에 많이 살게 된 이유', '디아스포라의 뜻', '제주 4·3 사건', '오사카 정착 이후의 삶'],
+          q: ['왜 오사카에는 제주도 출신 사람들이 많을까?', '제주 4.3 사건에 대해 들어본 적이 있나요?', '오사카에 정착한 제주 4.3 사건 피해자들에게 쓰는 편지'],
+          file: '제주4.3과_디아스포라', saved: '보고서를 저장했어요', failed: '보고서를 저장하지 못했어요. 다시 눌러 주세요.', started: '내려받기가 시작되지 않으면 다시 눌러 주세요.' },
+    ja: { title: '済州4・3とディアスポラ', sub: '授業レポート', name: '名前', date: '日付', learned: '今日学んだこと', mine: 'わたしの活動', act: '活動',
+          none: '（未記入）', heard: { o: 'O（聞いたことがある）', x: 'X（聞いたことがない）' }, cls: (o, x) => `クラスの回答：O ${o}人、X ${x}人`,
+          heads: ['大阪の済州出身の人々', '済州島の人々が大阪に多く住むようになった理由', 'ディアスポラの意味', '済州4・3事件', '大阪に定着してからの暮らし'],
+          q: ['なぜ大阪には済州島出身の人が多いのでしょうか？', '済州4・3事件について聞いたことがありますか？', '大阪に定着した済州4・3事件の被害者たちへ書く手紙'],
+          file: '済州4.3とディアスポラ', saved: 'レポートを保存しました', failed: 'レポートを保存できませんでした。もう一度押してください。', started: 'ダウンロードが始まらないときは、もう一度押してください。' },
+  };
+  // 배운 내용은 각 페이지에 실린 글을 그대로 가져온다(한국어는 그림의 대체 글, 일본어는 화면의 글)
+  const lessonText = (id, key) => {
+    const page = document.getElementById(id);
+    if (state.lang === 'ja') { const el = page.querySelector(`.txt[data-lang="ja"][data-morph="${key}"]`); return el ? el.textContent.trim() : ''; }
+    const img = page.querySelector(`[data-lang="ko"][data-morph="${key}"] img`); return img ? img.alt : '';
+  };
+
+  function buildReportPages() {
+    const L = REPORT[state.lang], ja = state.lang === 'ja', W = 1240, H = 1754, M = 104;
+    const FONT = 'system-ui,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic","Noto Sans KR","Noto Sans JP",sans-serif';
+    const pages = []; let ctx, y;
+    const font = (size, weight) => { ctx.font = `${weight} ${size}px ${FONT}`; };
+    const page = () => {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); pages.push(cv); y = M;
+    };
+    const wrap = (str, maxW) => {
+      const out = [];
+      for (const para of String(str).split('\n')) {
+        let line = '';
+        for (const tok of para.match(/[A-Za-z0-9'’.,:;!?%()·\-]+|\s|./gsu) || []) {
+          const hangs = '。、，．,.!?！？）)」』'.includes(tok);     // 닫는 문장부호는 줄 첫머리에 오지 않게 한다
+          if (line && !hangs && ctx.measureText(line + tok).width > maxW) { out.push(line.trimEnd()); line = tok.trim() ? tok : ''; } else line += tok;
+        }
+        out.push(line.trimEnd());
+      }
+      return out;
+    };
+    const write = (str, size, o = {}) => {
+      const weight = o.weight || 400, lh = size * 1.65;
+      font(size, weight);
+      for (const ln of wrap(str, W - 2 * M)) {
+        if (y + lh > H - M) { page(); font(size, weight); }
+        ctx.fillStyle = o.color || '#1c2b36'; ctx.fillText(ln, M, y + size); y += lh;
+      }
+      y += o.gap || 0;
+    };
+    const boxed = (str, size) => {
+      font(size, 400);
+      const pad = 28, lh = size * 1.7, lines = wrap(str, W - 2 * M - 2 * pad), h = lines.length * lh + 2 * pad - 10;
+      if (y + h > H - M) { page(); font(size, 400); }
+      ctx.fillStyle = '#eef4f8';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(M, y, W - 2 * M, h, 18); ctx.fill(); } else ctx.fillRect(M, y, W - 2 * M, h);
+      ctx.fillStyle = '#1c2b36';
+      lines.forEach((ln, i) => ctx.fillText(ln, M + pad, y + pad + size + i * lh - 6));
+      y += h + 34;
+    };
+    const section = (title, room = 160) => {
+      if (y + room > H - M) page();
+      y += 18; write(title, 34, { weight: 700, color: '#2f6f8f' });
+      ctx.fillStyle = '#4689a8'; ctx.fillRect(M, y - 4, W - 2 * M, 3); y += 26;
+    };
+
+    page();
+    ctx.fillStyle = '#4689a8'; ctx.fillRect(0, 0, W, 268);
+    ctx.fillStyle = '#fff'; font(56, 700); ctx.fillText(L.title, M, 128);
+    font(32, 500); ctx.fillText(L.sub, M, 186);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; font(22, 400); ctx.fillText('Choongam high school with O.K.I.S', M, 230);
+    y = 318;
+    const today = new Date().toLocaleDateString(ja ? 'ja-JP' : 'ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+    write(`${L.name}: ${state.name || '-'}        ${L.date}: ${today}`, 28, { weight: 600, gap: 6 });
+
+    section(L.learned);
+    const learned = [lessonText('p6', 'card-text'), lessonText('p9', 'body'), lessonText('p12', 'body'), lessonText('p31', 'body'),
+                     ['p34', 'p35', 'p36'].map(id => lessonText(id, 'body')).join(ja ? '' : ' ')];
+    learned.forEach((txt, i) => { if (y + 120 > H - M) page(); write(L.heads[i], 26, { weight: 700 }); write(txt, 24, { color: '#33475a', gap: 16 }); });
+
+    section(L.mine, 360);
+    const thought = document.getElementById('thought').value.trim();
+    const count = { o: 0, x: 0 };
+    if (poll.live) for (const r of poll.rows) if ((r.choice === 'o' || r.choice === 'x') && !(poll.id && r.id === poll.id)) count[r.choice]++;
+    if (myVote) count[myVote]++;
+    const to = letterTo.value.trim(), body = letter.value.trim();
+    const answers = [
+      thought || L.none,
+      myVote ? L.heard[myVote] + (poll.live ? '\n' + L.cls(count.o, count.x) : '') : L.none,
+      (to || body) ? (to ? 'Dear: ' + to + '\n' : '') + body : L.none,
+    ];
+    answers.forEach((ans, i) => { if (y + 170 > H - M) page(); write(`${L.act} ${i + 1}. ${L.q[i]}`, 26, { weight: 700, gap: 8 }); boxed(ans, 26); });
+
+    pages.forEach((cv, i) => {
+      const c = cv.getContext('2d'); c.font = `400 20px ${FONT}`; c.fillStyle = '#7d98a6';
+      c.fillText(L.title, M, H - 52); c.textAlign = 'right'; c.fillText(`${i + 1} / ${pages.length}`, W - M, H - 52); c.textAlign = 'left';
+    });
+    return pages;
+  }
+
+  // 캔버스를 A4 한 장씩으로 넣은 PDF를 직접 조립한다(외부 라이브러리 없음)
+  function pdfFromCanvases(canvases) {
+    const enc = new TextEncoder(), parts = [], offsets = []; let pos = 0;
+    const push = d => { const u = typeof d === 'string' ? enc.encode(d) : d; parts.push(u); pos += u.length; };
+    const obj = (n, body) => { offsets[n] = pos; push(`${n} 0 obj\n`); for (const b of [].concat(body)) push(b); push('\nendobj\n'); };
+    push('%PDF-1.4\n%âãÏÓ\n');
+    const kids = [];
+    canvases.forEach((cv, i) => {
+      const bin = atob(cv.toDataURL('image/jpeg', 0.9).split(',')[1]), jpg = new Uint8Array(bin.length);
+      for (let k = 0; k < bin.length; k++) jpg[k] = bin.charCodeAt(k);
+      const p = 3 + 3 * i, content = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+      kids.push(`${p} 0 R`);
+      obj(p, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${p + 2} 0 R >> >> /Contents ${p + 1} 0 R >>`);
+      obj(p + 1, `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+      obj(p + 2, [`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`, jpg, '\nendstream']);
+    });
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${canvases.length} >>`);
+    const xref = pos, total = 3 * canvases.length + 3;
+    push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+    for (let n = 1; n < total; n++) push(String(offsets[n]).padStart(10, '0') + ' 00000 n \n');
+    push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  const reportNote = document.getElementById('report-note');
+  document.getElementById('report-btn').addEventListener('click', async () => {
+    const L = REPORT[state.lang]; let blob;
+    try { blob = pdfFromCanvases(buildReportPages()); } catch { reportNote.textContent = L.failed; return; }
+    const who = (state.name || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim(), filename = L.file + (who ? '_' + who : '') + '.pdf';
+    if (saver) {
+      try { await saver.save({ filename, data: blob }); reportNote.textContent = L.saved; }
+      catch (e) { reportNote.textContent = (e && e.code === 'declined') ? '' : L.failed; }
+      return;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    reportNote.textContent = L.started;
+  });
+
+  // 뒤쪽 페이지의 그림은 필요해지기 직전에 미리 받아 둔다
+  const warm = page => { if (page) for (const img of page.querySelectorAll('img[data-src]')) { img.src = img.dataset.src; img.removeAttribute('data-src'); } };
+  const warmAhead = page => {
+    for (const b of page.querySelectorAll('[data-go]')) {
+      const n = document.getElementById(b.dataset.go); warm(n);
+      if (n) for (const c of n.querySelectorAll('[data-go]')) warm(document.getElementById(c.dataset.go));
+    }
+  };
+
+  const visible = el => el.getClientRects().length > 0;
+  const keyed = page => new Map([...page.querySelectorAll('[data-morph]')].filter(visible).map(el => [el.dataset.morph, el]));
+
+  // 모핑 전환: 두 페이지에 같은 data-morph 이름이 있으면 위치·크기·내용을 이어 주고, 한쪽에만 있으면 페이드
+  async function go(id) {
+    const next = document.getElementById(id);
+    if (!next || next === current || busy) return;
+    busy = true; stage.classList.add('is-busy');
+    const prev = current;
+    next.querySelectorAll('[data-who]').forEach(el => { el.textContent = state.name; });
+    warm(next);
+    next.hidden = false; next.classList.add('is-in');
+    await Promise.all([...next.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+
+    const A = keyed(prev), B = keyed(next), anims = [];
+    const opts = { duration: reduce ? 200 : DURATION, easing: EASING, fill: 'both' };
+    const run = (el, frames) => anims.push(el.animate(frames, opts));
+    const blur = stage.clientWidth / 1920 * 7;
+
+    for (const key of new Set([...A.keys(), ...B.keys()])) {
+      const a = A.get(key), b = B.get(key);
+      // 배경과 내용이 같은 요소는 옛것을 그대로 두고 새것이 위에 덮인다
+      const cover = a && b && (key === 'bg' || (a.dataset.same && a.dataset.same === b.dataset.same));
+      if (a && b && !reduce) {
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        const toB = `translate(${rb.left - ra.left}px,${rb.top - ra.top}px) scale(${rb.width / ra.width})`;
+        const fromA = `translate(${ra.left - rb.left}px,${ra.top - rb.top}px) scale(${ra.width / rb.width})`;
+        if (cover) {
+          run(a, [{ transform: 'none' }, { transform: toB }]);
+          run(b, [{ transform: fromA, opacity: 0 }, { transform: 'none', opacity: 1 }]);
+        } else {                                      // 다른 내용: 이동·크기 변화와 함께 서로 녹아듦
+          run(a, [{ transform: 'none', opacity: 1, filter: 'blur(0px)' }, { opacity: .45, filter: `blur(${blur}px)`, offset: .5 }, { transform: toB, opacity: 0, filter: 'blur(0px)' }]);
+          run(b, [{ transform: fromA, opacity: 0, filter: 'blur(0px)' }, { opacity: .55, filter: `blur(${blur}px)`, offset: .5 }, { transform: 'none', opacity: 1, filter: 'blur(0px)' }]);
+        }
+      } else {
+        if (a && !cover) run(a, [{ opacity: 1 }, { opacity: 0 }]);
+        if (b) run(b, [{ opacity: 0 }, { opacity: 1 }]);
+      }
+    }
+    await Promise.all(anims.map(x => x.finished.catch(() => {})));
+    prev.hidden = true; next.classList.remove('is-in');
+    anims.forEach(x => x.cancel());
+    current = next; busy = false; stage.classList.remove('is-busy');
+    warmAhead(current);
+    board.watch(current.dataset.live === 'answers-osaka'); poll.watch(current.dataset.live === 'heard43');
+    current.querySelectorAll('[data-timer]').forEach(startTimer);
+    const first = current.querySelector('[data-autofocus]');   // 쓰는 페이지에서는 바로 입력할 수 있게 커서를 둔다
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  warmAhead(current);
+  state.go = go;
+
+  stage.addEventListener('click', e => {
+    const pick = e.target.closest('[data-pick]');
+    if (pick && !busy) return pickVote(pick.dataset.pick);
+    const btn = e.target.closest('[data-go]');
+    if (!btn || busy) return;
+    if ('needVote' in btn.dataset) {                   // O/X를 고르지 않았으면 넘어가지 않는다
+      if (!myVote) {
+        if (!reduce) for (const b of document.querySelectorAll('[data-pick]')) b.animate([{ translate: '0' }, { translate: '-5% 0' }, { translate: '5% 0' }, { translate: '0' }], { duration: 260, iterations: 2 });
+        return;
+      }
+      submitVote();
+    }
+    if (btn.dataset.need) {                            // 비어 있으면 넘어가지 않고 입력칸을 짚어 준다
+      const field = document.getElementById(btn.dataset.need);
+      if (!field.value.trim()) {
+        field.focus();
+        if (!reduce) field.animate([{ translate: '0' }, { translate: '-1.2% 0' }, { translate: '1.2% 0' }, { translate: '0' }], { duration: 260, iterations: 2 });
+        return;
+      }
+    }
+    if (btn.dataset.submit) submitThought(document.getElementById(btn.dataset.submit).value.trim());
+    if (btn.dataset.setLang) setLang(btn.dataset.setLang);
+    go(btn.dataset.go);
+  });
+  addEventListener('keydown', e => {
+    if (e.target.matches('input, textarea')) return;
+    if (e.key === 'ArrowRight') { const gos = current.querySelectorAll('[data-go]'); if (gos.length === 1) gos[0].click(); }
+    if (e.key === 'ArrowLeft' && current.dataset.prev) go(current.dataset.prev);
+  });
+})();
+</script>
+</body>
+</html>

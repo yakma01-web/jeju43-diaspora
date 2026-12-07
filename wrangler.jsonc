@@ -1,0 +1,9 @@
+{
+  "name": "jeju43-diaspora",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-10-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "jeju43-diaspora", "database_id": "a8ea6d54-a785-4ad7-9a8f-df4f028efc4b" }
+  ]
+}
